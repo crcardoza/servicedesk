@@ -1,63 +1,58 @@
-const assert = require("node:assert/strict");
-const { chromium } = require("playwright-core");
+const { chromium } = require('playwright-core');
+const assert = require('node:assert/strict');
+
 (async () => {
-  const browser = await chromium.launch({
-    executablePath: process.env.CHROME || undefined,
-  });
+  const browser = await chromium.launch({ executablePath: process.env.CHROME || undefined });
   try {
-    const page = await browser.newPage({
-      viewport: { width: 1200, height: 850 },
-    });
-    page.setDefaultTimeout(7000);
+    const page = await browser.newPage({viewport:{width:1420,height:950}});
+    page.setDefaultTimeout(10000);
     const errors = [];
-    page.on("pageerror", (e) => errors.push(e.message));
-    const click = (name) =>
-      page.getByRole("button", { name, exact: true }).first().click();
-    const has = (text) =>
-      page.getByText(text, { exact: false }).first().waitFor();
-    const fill = (id, value) => page.fill("#" + id, value);
-    // Simulate a slow first read so it cannot silently discard the first input.
-    await page.route("**/events", async route => {
-      await new Promise(resolve => setTimeout(resolve, 350));
-      await route.continue();
-    }, {times:1});
-    const response = await page.goto(
-      process.env.URL_TEST || "http://127.0.0.1:8090/",
-    );
-    assert.equal(response.status(), 200);
-    assert.equal(await page.title(), "ServiceDesk");
-    await fill("customer", "Team A");
-    await page.waitForTimeout(500);
-    assert.equal(await page.inputValue("#customer"),"Team A");
-    await click("Schedule");
-    await has("Team A");
-    await click("South");
-    await has("South HVAC");
-    await has("No visits yet");
-    assert.equal(await page.getByText("Team A").count(), 0);
-    await click("North");
-    await has("Team A");
-    await click("Complete");
-    await has("Invoice #1");
-    await click("Español");
-    assert.equal(await page.locator("html").getAttribute("lang"), "es");
-    await page.setViewportSize({ width: 360, height: 800 });
+    page.on('pageerror',err => errors.push(err.message));
+    const url = process.env.URL_TEST || 'http://127.0.0.1:18413/';
+    const board = await page.request.get(new URL('api/board',url).href);
+    assert.equal(board.status(),200,'GET /api/board must create a private dispatch board');
+    const initial = await board.json();
+    assert.equal(initial.role,'MANAGER');
+    assert.ok(initial.jobs.length>=4 && initial.customers.length && initial.technicians.length);
+    const click = name => page.getByRole('button',{name,exact:true}).first().click();
+    const seen = value => page.getByText(value,{exact:true}).first().waitFor();
+    await page.goto(url);
+    await click('New customer');
+    await page.fill('#name','Magnolia Clinic');
+    await page.fill('#location','Cary');
+    await click('Save customer');
+    await click('New order');
+    await page.selectOption('#customer',{label:'Magnolia Clinic'});
+    await page.fill('#description','Annual inspection');
+    await page.fill('#scheduled','2030-07-01');
+    await page.fill('#price','189.50');
+    await click('Schedule order');
+    await seen('Annual inspection');
+    for (const stage of ['Start work','Complete','Issue invoice','Mark paid']) {
+      await click(stage);
+    }
+    await seen('Print invoice');
+    await click('Close');
+    await page.selectOption('#workspace','SOUTH');
+    await seen('South Mechanical');
+    assert.equal(await page.getByText('Magnolia Clinic').count(),0);
+    await page.selectOption('#role','AUDITOR');
+    await page.locator('#role').evaluate(el=>el.blur());
+    await page.getByText('Read-only access',{exact:true}).waitFor();
+    assert.equal(await page.getByRole('button',{name:'New order'}).count(),0);
+    await click('Español');
+    await page.setViewportSize({width:360,height:810});
     await page.reload();
-    await page.getByRole("button", { name: "English" }).waitFor();
-    assert.equal(
-      await page.evaluate(
-        () => document.documentElement.scrollWidth > innerWidth,
-      ),
-      false,
-    );
-    await click("English");
-    assert.equal(await page.locator("html").getAttribute("lang"), "en");
-    assert.deepEqual(errors, []);
-    console.log("PASS ServiceDesk");
-  } finally {
-    await browser.close();
-  }
-})().catch((e) => {
-  console.error(e);
-  process.exitCode = 1;
-});
+    await seen('Solo lectura');
+    assert.equal(await page.locator('html').getAttribute('lang'),'es');
+    assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    await page.selectOption('#role','MANAGER');
+    await seen('Nueva orden');
+    await page.selectOption('#workspace','NORTH');
+    await seen('Annual inspection');
+    await click('English');
+    assert.equal(await page.locator('html').getAttribute('lang'),'en');
+    assert.deepEqual(errors,[]);
+    console.log('PASS ServiceDesk: API, lifecycle, cross-tenant isolation, roles and languages');
+  } finally { await browser.close(); }
+})().catch(e=>{console.error(e);process.exitCode=1});
