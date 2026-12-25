@@ -112,7 +112,18 @@ const tokens = companies.map((c) => {
 let org = 0,
   jobs = [],
   version = 0;
+let loading = true;
 async function refresh() {
+  loading = true;
+  render();
+  try {
+    await loadWorkspace();
+  } finally {
+    loading = false;
+    render();
+  }
+}
+async function loadWorkspace() {
   const seq = ++version;
   const rows = await api(tokens[org]);
   if (version !== seq) return;
@@ -122,9 +133,12 @@ async function refresh() {
       ...j,
       done: rows.some((r) => r.kind === "done" && r.id === j.id),
     }));
-  render();
 }
 function render() {
+  if (loading) {
+    $("stage").textContent = t("Loading workspace…", "Cargando espacio de trabajo…");
+    return;
+  }
   $("stage").innerHTML =
     `<div class="tools">${companies.map((c, i) => btn("switch", c, i, i !== org)).join("")}<small>${t("Separate demo workspaces · 30 min", "Espacios de prueba separados · 30 min")}</small></div>
  <section><h2>${companies[org]} HVAC</h2><form data-form="visit"><input id="customer" name="customer" required maxlength="48" placeholder="${t("Customer", "Cliente")}"><select name="tech" id="tech"><option>Sam</option><option>Taylor</option></select><input id="date" type="datetime-local" name="date" value="2027-01-15T10:00" required><input id="cost" type="number" name="cost" min="1" max="99999" value="125" aria-label="USD" required><button>${t("Schedule", "Programar")}</button></form></section>

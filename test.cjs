@@ -16,12 +16,19 @@ const { chromium } = require("playwright-core");
     const has = (text) =>
       page.getByText(text, { exact: false }).first().waitFor();
     const fill = (id, value) => page.fill("#" + id, value);
+    // Simulate a slow first read so it cannot silently discard the first input.
+    await page.route("**/events", async route => {
+      await new Promise(resolve => setTimeout(resolve, 350));
+      await route.continue();
+    }, {times:1});
     const response = await page.goto(
       process.env.URL_TEST || "http://127.0.0.1:8090/",
     );
     assert.equal(response.status(), 200);
     assert.equal(await page.title(), "ServiceDesk");
     await fill("customer", "Team A");
+    await page.waitForTimeout(500);
+    assert.equal(await page.inputValue("#customer"),"Team A");
     await click("Schedule");
     await has("Team A");
     await click("South");
