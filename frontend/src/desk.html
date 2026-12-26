@@ -1,0 +1,212 @@
+<div class="shell">
+<aside>
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+      <path d="M3 21V9l12-6h17v7H17l-7 4v3zM33 15v12l-12 6H4v-7h15l7-4v-3zM3 23l30-12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    </svg> ServiceDesk
+  </div>
+  <button class="lang" (click)="toggle()"><desk-icon name="globe"/>{{t('Español','English')}}</button>
+  @if(board(); as b) {
+    <div class="controls">
+      <label>{{t('Company','Empresa')}}
+        <select id="workspace" [value]="b.workspace" [disabled]="busy()" (change)="load('workspace',{workspace:$any($event.target).value})">
+          <option value="NORTH">{{t('North','Norte')}}</option>
+          <option value="SOUTH">{{t('South','Sur')}}</option>
+        </select>
+      </label>
+      <label>{{t('Demo role','Rol de prueba')}}
+        <select id="role" [ngModel]="b.role" [disabled]="busy()" (ngModelChange)="load('role',{role:$event})">
+          @for(role of roles;track role){<option [value]="role">{{word(role)}}</option>}
+        </select>
+      </label>
+    </div>
+    <nav [attr.aria-label]="t('Workspace','Espacio de trabajo')">
+      @for(item of tabs;track item){
+        <button [class.current]="tab()===item" (click)="browse(item)"><desk-icon [name]="item"/>{{word(item)}}</button>
+      }
+    </nav>
+    <div class="demo">
+      <strong><i></i>{{t('Private demo','Demo privada')}}</strong>
+      <p>{{t('Use fictional data only. Your workspace expires after 30 minutes of inactivity.','Usa solo datos ficticios. La sesión vence tras 30 minutos de inactividad.')}}</p>
+    </div>
+  }
+</aside>
+
+<main>
+  @if(board(); as b){
+    @let canEdit=b.role!=='AUDITOR';
+    @let manager=b.role==='MANAGER';
+    <header>
+      <div>
+        <div class="overline">{{office()}}</div>
+        <h1>{{word(tab())}}</h1>
+      </div>
+      <div class="actions">
+        <button class="icon" [attr.aria-label]="t('Refresh','Actualizar')" [disabled]="busy()" (click)="load()"><desk-icon name="sync"/></button>
+        @if(canEdit){
+          @if(tab()==='board'||tab()==='customers'){
+            <button (click)="open('newCustomer')"><desk-icon name="customers"/>{{word('newCustomer')}}</button>
+          }
+          @if(tab()==='technicians'&& manager){
+            <button (click)="open('newTech')"><desk-icon name="technicians"/>{{word('newTech')}}</button>
+          }
+          <button class="primary" (click)="open('newJob')"><desk-icon name="plus"/>{{word('newJob')}}</button>
+        } @else {<span class="readonly">{{t('Read-only access','Solo lectura')}}</span>}
+      </div>
+    </header>
+    @if(error()&&!dialog.open){<p role="alert">{{word(error())}} <button (click)="reload()">{{t('Reload','Recargar')}}</button></p>}
+
+    @if(tab()==='board'){
+      <section class="metrics">
+        @for(card of metrics();track card.icon){
+          <article><span class="tile"><desk-icon [name]="card.icon"/></span>
+            <div><span>{{card.text}}</span><strong>{{card.value}}</strong></div>
+          </article>
+        }
+      </section>
+      <section class="card">
+        <div class="filters">
+          <label class="find"><desk-icon name="search"/><input type="search" [placeholder]="t('Search orders…','Buscar órdenes…')" [attr.aria-label]="t('Search','Buscar')" [(ngModel)]="query"></label>
+          <select [(ngModel)]="filter" [attr.aria-label]="t('Status','Estado')">
+            <option value="">{{t('All statuses','Todos los estados')}}</option>
+            @for(stage of stages;track stage){<option [value]="stage">{{word(stage)}}</option>}
+          </select>
+          <select [(ngModel)]="techFilter" [attr.aria-label]="word('technicians')">
+            <option value="">{{t('All technicians','Todo el equipo')}}</option>
+            @for(tech of b.technicians;track tech.id){<option [value]="tech.id">{{tech.name}}</option>}
+          </select>
+        </div>
+        <div class="line labels">
+          <span>{{t('Time (ET)','Hora (ET)')}}</span><span>{{word('detail')}}</span>
+          <span>{{t('Customer','Cliente')}}</span><span>{{t('Technician','Técnico')}}</span>
+          <span>{{t('Status','Estado')}}</span><span>{{t('Total','Importe')}}</span>
+        </div>
+        @for(j of filtered();track j.id) {
+          <button class="line entry" (click)="open('detail',j.id)">
+            <span class="when">{{time(j.hour)}}<small>{{date(j.date)}}</small></span>
+            <span class="work"><b>{{title(j)}}</b><small>#{{j.ticket}}</small></span>
+            <span class="client">{{customer(j)?.name}}<small>{{customer(j)?.location}}</small></span>
+            <span class="staff"><em>{{initials(tech(j))}}</em>{{tech(j)}}</span>
+            <span class="badge" [attr.data-state]="j.stage">{{word(j.stage)}}</span>
+            <span class="total">{{money(j.amount)}}</span><desk-icon class="next" name="next"/>
+          </button>
+        } @empty {
+          <div class="empty">{{t('No matching orders.','No hay órdenes que coincidan.')}} <button (click)="reset()">{{t('Clear filters','Quitar filtros')}}</button></div>
+        }
+        <footer>{{filtered().length}} / {{b.jobs.length}} {{t('orders','órdenes')}} · {{t('Eastern time','Hora del este')}} · USD</footer>
+      </section>
+    } @else if(tab()==='audit'){
+      <section class="card">
+        @for(event of b.audit;track $index) {
+          <div class="row">
+            <span class="tile"><desk-icon name="audit"/></span>
+            <div><b>{{word(event.action)}}</b> · {{event.subject}}<small>{{word(event.actor)}}</small></div>
+            <span>{{date(event.occurred)}} ET</span>
+          </div>
+        }
+        <footer>{{t('Last 80 events at most','Hasta los últimos 80 eventos')}}</footer>
+      </section>
+    } @else {
+      <section class="card">
+        @let clients=tab()==='customers';
+        @for(person of clients?b.customers:b.technicians;track person.id){
+          <div class="row">
+            <em>{{initials(person.name)}}</em>
+            <div><b>{{person.name}}</b>@if('location' in person){<small>{{person.location}}</small>}</div>
+            <span>{{t('Orders','Órdenes')}} · {{count(person.id,clients?'customer':'technician')}}</span>
+          </div>
+        }
+      </section>
+    }
+    <p class="mobile-note">{{t('Private demo · Fictional data only · 30 min idle timeout','Demo privada · Solo datos ficticios · 30 min de inactividad')}}</p>
+
+    <dialog #dialog aria-labelledby="panelTitle" (cancel)="busy()?$event.preventDefault():close()">
+      <div class="heading"><span class="overline">{{office()}}</span>
+        <button class="lang" (click)="toggle()"><desk-icon name="globe"/>{{t('Español','English')}}</button>
+      </div>
+      @if(panel()==='detail'){
+        @if(current();as j){
+          @let invoice=j.stage==='INVOICED'||j.stage==='PAID';
+          <h2 id="panelTitle">{{invoice?t('Invoice','Factura'):word('detail')}} #{{j.ticket}}</h2>
+          <span class="badge" [attr.data-state]="j.stage">{{word(j.stage)}}</span>
+          <h3>{{title(j)}}</h3>
+          <dl>
+            <dt>{{t('Customer','Cliente')}}</dt><dd>{{customer(j)?.name}} · {{customer(j)?.location}}</dd>
+            <dt>{{t('Service date','Fecha del servicio')}}</dt><dd>{{date(j.date)}} · {{time(j.hour)}} ET</dd>
+            <dt>{{t('Technician','Técnico')}}</dt><dd>{{tech(j)}}</dd>
+            <dt>Total (USD)</dt><dd><strong>{{money(j.amount)}}</strong></dd>
+          </dl>
+          @if(invoice){
+            <p>{{t('Sample invoice. No payment is processed.','Factura de ejemplo. No se procesa ningún pago.')}}</p>
+          }
+          <div class="actions">
+            <button (click)="close()" [disabled]="busy()">{{t('Close','Cerrar')}}</button>
+            @if(invoice){<button (click)="print()"><desk-icon name="print"/>{{t('Print invoice','Imprimir factura')}}</button>}
+            @if(manager&&j.stage==='SCHEDULED'){
+              <button class="cancel" (click)="move('CANCELLED')" [disabled]="busy()">{{t('Cancel order','Cancelar orden')}}</button>
+            }
+            @if(canEdit&&j.stage==='SCHEDULED'){
+              <button class="primary" (click)="move('ACTIVE')" [disabled]="busy()">{{t('Start work','Iniciar trabajo')}}</button>
+            }
+            @if(canEdit&&j.stage==='ACTIVE'){
+              <button class="primary" (click)="move('COMPLETE')" [disabled]="busy()">{{t('Complete','Finalizar')}}</button>
+            }
+            @if(manager&&j.stage==='COMPLETE'){
+              <button class="primary" (click)="move('INVOICED')" [disabled]="busy()">{{t('Issue invoice','Emitir factura')}}</button>
+            }
+            @if(manager&&j.stage==='INVOICED'){
+              <button class="primary" (click)="move('PAID')" [disabled]="busy()">{{t('Mark paid','Marcar pagada')}}</button>
+            }
+          </div>
+        }
+      } @else {
+        <h2 id="panelTitle">{{word(panel())}}</h2>
+        <p>{{t('Use fictional data only.','Usa solo datos ficticios.')}}</p>
+        <form (ngSubmit)="save()" ngNativeValidate>
+          @if(panel()==='newJob'){
+            <label>{{t('Customer','Cliente')}}
+              <select required id="customer" name="customer" [(ngModel)]="form.customer">
+                @for(c of b.customers;track c.id){<option [value]="c.id">{{c.name}}</option>}
+              </select>
+            </label>
+            <label>{{t('Service','Servicio')}}
+              <input required id="description" name="description" [(ngModel)]="form.description" maxlength="120" pattern=".*\S.*">
+            </label>
+            <label>{{t('Technician','Técnico')}}
+              <select required id="technician" name="technician" [(ngModel)]="form.technician" (ngModelChange)="suggestSlot()">
+                @for(tech of b.technicians;track tech.id){<option [value]="tech.id">{{tech.name}}</option>}
+              </select>
+            </label>
+            <div class="two">
+              <label>{{t('Date','Fecha')}}<input type="date" min="2000-01-01" max="2100-12-31" required id="scheduled" name="date" [(ngModel)]="form.date" (ngModelChange)="suggestSlot()"></label>
+              <label>{{t('Hour (ET)','Hora (ET)')}}
+                <select id="hour" required name="hour" [(ngModel)]="form.hour">
+                  @for(hour of hours;track hour){
+                    <option [ngValue]="hour" [disabled]="taken(hour)">{{time(hour)}}{{taken(hour)?t(' · Booked',' · Reservado'):''}}</option>
+                  }
+                </select>
+              </label>
+            </div>
+            @if(taken(form.hour)){<p role="alert">{{word('CONFLICT')}}</p>}
+            <label>{{t('Price (USD)','Precio (USD)')}}<input type="number" required min="0.01" step="0.01" max="9999999.99" id="price" name="price" [(ngModel)]="form.amount"></label>
+          } @else {
+            <label>{{t('Name','Nombre')}}<input required id="name" name="name" maxlength="60" pattern=".*\S.*" [(ngModel)]="form.name"></label>
+            @if(panel()==='newCustomer'){
+              <label>{{t('Location','Ubicación')}}<input required id="location" name="location" maxlength="90" pattern=".*\S.*" [(ngModel)]="form.location"></label>
+            }
+          }
+          <div class="actions">
+            <button type="button" (click)="close()" [disabled]="busy()">{{t('Close','Cerrar')}}</button>
+            <button class="primary" [disabled]="busy()||(panel()==='newJob'&&taken(form.hour))">
+              {{panel()==='newJob'?t('Schedule order','Programar orden'):panel()==='newTech'?t('Save technician','Guardar técnico'):t('Save customer','Guardar cliente')}}
+            </button>
+          </div>
+        </form>
+      }
+      @if(error()){<p role="alert">{{word(error())}} <button (click)="reload()">{{t('Reload','Recargar')}}</button></p>}
+    </dialog>
+  } @else if(error()){
+    <p role="alert">{{word(error())}} <button (click)="reload()">{{t('Reload','Recargar')}}</button></p>
+  } @else {<p role="status">{{t('Loading your workspace…','Cargando tu espacio de trabajo…')}}</p>}
+</main>
+</div>

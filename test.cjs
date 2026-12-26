@@ -17,6 +17,20 @@ const assert = require('node:assert/strict');
     const click = name => page.getByRole('button',{name,exact:true}).first().click();
     const seen = value => page.getByText(value,{exact:true}).first().waitFor();
     await page.goto(url);
+    const shot = async name => {
+      if (process.env.QA_DIR)
+        await page.screenshot({path:require('path').join(process.env.QA_DIR,name+'.png'),fullPage:true});
+    };
+    const wideEnough = async () => {
+      assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
+    };
+    await seen('Dispatch board');
+    await shot('desktop-en');
+    await wideEnough();
+    await click('Español');
+    await seen('Panel de órdenes');
+    await shot('desktop-es');
+    await click('English');
     await click('New customer');
     await page.fill('#name','Magnolia Clinic');
     await page.fill('#location','Cary');
@@ -32,6 +46,8 @@ const assert = require('node:assert/strict');
       await click(stage);
     }
     await seen('Print invoice');
+    await shot('invoice');
+    if(process.env.QA_DIR) await page.pdf({path:require('path').join(process.env.QA_DIR,'invoice.pdf')});
     await click('Close');
     await page.selectOption('#workspace','SOUTH');
     await seen('South Mechanical');
@@ -50,7 +66,11 @@ const assert = require('node:assert/strict');
     await seen('Nueva orden');
     await page.selectOption('#workspace','NORTH');
     await seen('Annual inspection');
+    await shot('mobile-es');
+    await wideEnough();
     await click('English');
+    await shot('mobile-en');
+    await wideEnough();
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
     assert.deepEqual(errors,[]);
     console.log('PASS ServiceDesk: API, lifecycle, cross-tenant isolation, roles and languages');
