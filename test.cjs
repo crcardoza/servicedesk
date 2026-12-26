@@ -72,6 +72,15 @@ const assert = require('node:assert/strict');
     await shot('mobile-en');
     await wideEnough();
     assert.equal(await page.locator('html').getAttribute('lang'),'en');
+    await page.setViewportSize({width:1320,height:860});
+    await click('Technicians');
+    await click('New technician');
+    await page.fill('#name','Sam Example');
+    await click('Save technician');
+    await seen('Sam Example');
+    await click('Español');
+    await seen('Sam Example');
+    await click('English');
     assert.deepEqual(errors,[]);
     console.log('PASS ServiceDesk: API, lifecycle, cross-tenant isolation, roles and languages');
   } finally { await browser.close(); }
