@@ -112,5 +112,66 @@ class DispatchTest {
         assertThat(p.read().toString()).doesNotContain("Load test");
     }
     @Autowired Cleanup cleanup;
-}
+    @Test void everyStageAllowsExactlyItsSuccessors() {
+        for(Model.Stage current:Model.Stage.values()){
+            var targets=java.util.Arrays.stream(Model.Stage.values()).filter(current::permits).toList();
+            switch(current){
+                case SCHEDULED -> assertThat(targets).containsExactly(Model.Stage.ACTIVE,Model.Stage.CANCELLED);
+                case ACTIVE -> assertThat(targets).containsExactly(Model.Stage.COMPLETE);
+                case COMPLETE -> assertThat(targets).containsExactly(Model.Stage.INVOICED);
+                case INVOICED -> assertThat(targets).containsExactly(Model.Stage.PAID);
+                case PAID,CANCELLED -> assertThat(targets).isEmpty();
+            }
+        }
+    }
 
+    @Test void directoriesAreScopedAndRetriesAreIdempotent() {
+        var p=new Person();
+        String customer="""
+          {"workspace":"NORTH","id":"%s","name":" Atlas ","location":" Wilson "}
+          """.formatted(uuid());
+        String technician="""
+          {"workspace":"NORTH","id":"%s","name":" Finch "}
+          """.formatted(uuid());
+        p.expect(401,"customers",customer);
+        var original=p.read();
+        p.expect(400,"technicians",technician.replace("Finch"," "));
+        p.expect(400,"customers",customer.replace("Wilson"," "));
+        p.expect(200,"role","{\"role\":\"AUDITOR\"}");
+        p.expect(403,"customers",customer);
+        p.expect(200,"role","{\"role\":\"DISPATCH\"}");
+        p.expect(403,"technicians",technician);
+        p.expect(200,"customers",customer);
+        p.expect(200,"role","{\"role\":\"MANAGER\"}");
+        p.expect(200,"customers",customer);
+        p.expect(200,"technicians",technician);
+        p.expect(200,"technicians",technician);
+        p.expect(409,"technicians",technician.replace("Finch","Hugo"));
+        p.expect(409,"customers",customer.replace("Wilson","Raleigh"));
+        var result=p.read();
+        assertThat(result.get("customers").size()).isEqualTo(original.get("customers").size()+1);
+        assertThat(result.get("technicians").size()).isEqualTo(original.get("technicians").size()+1);
+        assertThat(result.get("audit").size()).isEqualTo(original.get("audit").size()+2);
+        assertThat(result.get("customers").toString()).contains("\"Atlas\"","\"Wilson\"");
+        assertThat(result.get("technicians").toString()).contains("\"Finch\"");
+        assertThat(result.get("audit").get(0).get("action").asString()).isEqualTo("TECHNICIAN");
+        assertThat(result.get("audit").get(1).get("action").asString()).isEqualTo("CUSTOMER");
+        p.expect(200,"workspace","{\"workspace\":\"SOUTH\"}");
+        assertThat(p.read().toString()).doesNotContain("Atlas","Wilson","Finch");
+    }
+
+    @Test void rejectFractionalSlotsAndUnexpectedFields() {
+        var p=new Person();
+        var board=p.read();
+        String body=job(board,uuid());
+        p.expect(400,"jobs",body.replace(":12,",":12.5,"));
+        p.expect(400,"jobs",body.replace("2030-","2101-"));
+        p.expect(400,"jobs",body.replace("2030-","1999-"));
+        p.expect(400,"jobs",body.replace(":12,",":18,"));
+        p.expect(400,"jobs",body.replace(":12,",":7,"));
+        p.expect(400,"jobs",body.replace("99.99","12.345"));
+        p.expect(400,"role","{\"role\":\"MANAGER\",\"visitor\":\"root\"}");
+        p.expect(400,"role","{\"role\":1}");
+        assertThat(p.read().get("jobs").size()).isEqualTo(board.get("jobs").size());
+    }
+}
