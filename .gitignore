@@ -1,3 +1,9 @@
 *.class
 node_modules/
 
+target/
+.angular/
+dist/
+.env
+*.log
+*.pid
