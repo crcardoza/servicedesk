@@ -23,16 +23,18 @@ final class Model {
     }
 
     record Context(String visitor, String tenant, Workspace workspace, Role role) {}
-    record OfficeChange(@NotNull Workspace workspace) {}
-    record PersonaChange(@NotNull Role role) {}
+    sealed interface Command {}
+    sealed interface DirectoryEntry extends Command { UUID id(); String name(); Workspace workspace(); }
+    record OfficeChange(@NotNull Workspace workspace) implements Command {}
+    record PersonaChange(@NotNull Role role) implements Command {}
     record AddCustomer(@NotNull Workspace workspace,@NotNull UUID id,
-                       @NotBlank @Size(max=60) String name,@NotBlank @Size(max=90) String location) {}
-    record AddTechnician(@NotNull Workspace workspace,@NotNull UUID id,@NotBlank @Size(max=60) String name) {}
+                       @NotBlank @Size(max=60) String name,@NotBlank @Size(max=90) String location) implements DirectoryEntry {}
+    record AddTechnician(@NotNull Workspace workspace,@NotNull UUID id,@NotBlank @Size(max=60) String name) implements DirectoryEntry {}
     record Schedule(@NotNull Workspace workspace,@NotNull UUID id,@NotNull UUID customer,
                     @NotNull UUID technician,@NotBlank @Size(max=120) String description,@NotNull LocalDate date,
                     @NotNull @Min(8) @Max(17) Integer hour,
-                    @NotNull @Positive @Digits(integer=7,fraction=2) BigDecimal amount) {}
-    record Transition(@NotNull Workspace workspace,@NotNull UUID id,@NotNull Stage next) {}
+                    @NotNull @Positive @Digits(integer=7,fraction=2) BigDecimal amount) implements Command {}
+    record Transition(@NotNull Workspace workspace,@NotNull UUID id,@NotNull Stage next) implements Command {}
     record Customer(String id,String name,String location) {}
     record Technician(String id,String name) {}
     record Job(String id,int ticket,String customer,String technician,String description,boolean demo,

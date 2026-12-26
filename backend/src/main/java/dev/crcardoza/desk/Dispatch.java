@@ -18,7 +18,7 @@ class Dispatch {
 
     // Lock one demo, never the whole service. All commands see a stable active office.
     @Transactional
-    public Board execute(String visitor,Object command) {
+    public Board execute(String visitor,Command command) {
         List<String> locked=db.queryForList("SELECT visitor FROM desk_visitors WHERE visitor=? FOR UPDATE",String.class,visitor);
         long now=System.currentTimeMillis();
         if (locked.isEmpty()) {
@@ -37,8 +37,7 @@ class Dispatch {
             JOIN desk_offices o ON o.visitor=v.visitor AND o.office=v.active_office
             WHERE v.visitor=?
             """,(rs,i)->new Context(visitor,rs.getString(1),Workspace.valueOf(rs.getString(2)),Role.valueOf(rs.getString(3))),visitor);
-        if(command instanceof AddCustomer a) customer(c,a);
-        if(command instanceof AddTechnician a) technician(c,a);
+        if(command instanceof DirectoryEntry entry) register(c,entry);
         if(command instanceof Schedule a) schedule(c,a);
         if(command instanceof Transition a) transition(c,a);
         return board(c);
@@ -53,25 +52,21 @@ class Dispatch {
         return db.queryForObject(sql,Integer.class,args)>0;
     }
 
-    private void customer(Context c,AddCustomer data) {
-        authorize(c,data.workspace(),false);
-        String id=data.id().toString();
-        if(exists("SELECT COUNT(*) FROM desk_customers WHERE tenant=? AND id=? AND display_name=? AND location=?",
-                c.tenant(),id,data.name().strip(),data.location().strip())) return;
-        if(db.queryForObject("SELECT COUNT(*) FROM desk_customers WHERE tenant=?",Integer.class,c.tenant())>=60) throw new Reject(429,"LIMIT");
-        db.update("INSERT INTO desk_customers VALUES(?,?,?,?)",c.tenant(),id,data.name().strip(),data.location().strip());
-        log(c,"CUSTOMER",data.name().strip());
-    }
-
-    private void technician(Context c,AddTechnician data) {
-        authorize(c,data.workspace(),true);
-        String id=data.id().toString();
-        if(exists("SELECT COUNT(*) FROM desk_technicians WHERE tenant=? AND id=? AND display_name=?",
-                c.tenant(),id,data.name().strip())) return;
-        if(db.queryForObject("SELECT COUNT(*) FROM desk_technicians WHERE tenant=?",Integer.class,c.tenant())>=20)
-            throw new Reject(429,"LIMIT");
-        db.update("INSERT INTO desk_technicians VALUES(?,?,?)",c.tenant(),id,data.name().strip());
-        log(c,"TECHNICIAN",data.name().strip());
+    private void register(Context c, DirectoryEntry entry) {
+        boolean technician = entry instanceof AddTechnician;
+        authorize(c,entry.workspace(),technician);
+        String id=entry.id().toString();
+        String name=entry.name().strip();
+        String table=technician?"desk_technicians":"desk_customers";
+        String location=entry instanceof AddCustomer customer ? customer.location().strip() : null;
+        // Only server constants select the table. Visitor input is always bound.
+        String match="SELECT COUNT(*) FROM "+table+" WHERE tenant=? AND id=? AND display_name=?";
+        if(technician?exists(match,c.tenant(),id,name):exists(match+" AND location=?",c.tenant(),id,name,location)) return;
+        int count=db.queryForObject("SELECT COUNT(*) FROM "+table+" WHERE tenant=?",Integer.class,c.tenant());
+        if(count>=(technician?20:60)) throw new Reject(429,"LIMIT");
+        if(technician) db.update("INSERT INTO desk_technicians VALUES(?,?,?)",c.tenant(),id,name);
+        else db.update("INSERT INTO desk_customers VALUES(?,?,?,?)",c.tenant(),id,name,location);
+        log(c,technician?"TECHNICIAN":"CUSTOMER",name);
     }
 
     private void schedule(Context c,Schedule data) {

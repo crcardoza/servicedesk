@@ -1,7 +1,10 @@
 package dev.crcardoza.desk;
 
 import jakarta.servlet.http.HttpSession;
-import jakarta.validation.Valid;
+import jakarta.validation.Validator;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 import java.util.Map;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
@@ -12,7 +15,18 @@ import static dev.crcardoza.desk.Model.*;
 @RequestMapping("/api")
 class BoardApi {
     private final Dispatch dispatch;
-    BoardApi(Dispatch dispatch) { this.dispatch=dispatch; }
+    private final JsonMapper json;
+    private final Validator validator;
+    private static final Map<String,Class<? extends Command>> commands=Map.of(
+        "workspace",OfficeChange.class, "role",PersonaChange.class,
+        "customers",AddCustomer.class, "technicians",AddTechnician.class,
+        "jobs",Schedule.class, "transition",Transition.class);
+
+    BoardApi(Dispatch dispatch,JsonMapper json,Validator validator) {
+        this.dispatch=dispatch;
+        this.json=json.rebuild().enable(tools.jackson.databind.cfg.EnumFeature.FAIL_ON_NUMBERS_FOR_ENUMS).build();
+        this.validator=validator;
+    }
 
     private String visitor(HttpSession session) {
         synchronized(session) {
@@ -26,34 +40,19 @@ class BoardApi {
         return dispatch.execute(visitor(session),null);
     }
 
-    @PostMapping("/workspace")
-    Board workspace(HttpSession session,@RequestBody @Valid OfficeChange change) {
-        return dispatch.execute(visitor(session),change);
+    @PostMapping(value="/{operation}", consumes="application/json")
+    Board submit(HttpSession session,@PathVariable String operation,@RequestBody JsonNode payload) {
+        var type=commands.get(operation);
+        if(type==null) throw new Reject(404,"MISSING");
+        if(!payload.isObject()) throw new Reject(400,"INVALID");
+        Command command=json.treeToValue(payload,type);
+        if(!validator.validate(command).isEmpty()) throw new Reject(400,"INVALID");
+        return dispatch.execute(visitor(session),command);
     }
 
-    @PostMapping("/role")
-    Board persona(HttpSession session,@RequestBody @Valid PersonaChange change) {
-        return dispatch.execute(visitor(session),change);
-    }
-
-    @PostMapping("/customers")
-    Board customer(HttpSession session,@RequestBody @Valid AddCustomer data) {
-        return dispatch.execute(visitor(session),data);
-    }
-
-    @PostMapping("/technicians")
-    Board technician(HttpSession session,@RequestBody @Valid AddTechnician data) {
-        return dispatch.execute(visitor(session),data);
-    }
-
-    @PostMapping("/jobs")
-    Board schedule(HttpSession session,@RequestBody @Valid Schedule data) {
-        return dispatch.execute(visitor(session),data);
-    }
-
-    @PostMapping("/transition")
-    Board progress(HttpSession session,@RequestBody @Valid Transition data) {
-        return dispatch.execute(visitor(session),data);
+    @ExceptionHandler(JacksonException.class)
+    ResponseEntity<?> invalid() {
+        return ResponseEntity.badRequest().body(Map.of("code","INVALID"));
     }
 
     @ExceptionHandler(Reject.class)
