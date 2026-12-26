@@ -15,7 +15,7 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 import static org.assertj.core.api.Assertions.*;
 
-@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment=SpringBootTest.WebEnvironment.RANDOM_PORT, properties="spring.datasource.url=jdbc:h2:mem:desk_test;MODE=PostgreSQL;DB_CLOSE_DELAY=-1")
 class DispatchTest {
     @LocalServerPort int port;
     @Autowired JdbcTemplate db;
@@ -113,3 +113,4 @@ class DispatchTest {
     }
     @Autowired Cleanup cleanup;
 }
+
