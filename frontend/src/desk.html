@@ -67,14 +67,8 @@
       <section class="card">
         <div class="filters">
           <label class="find"><desk-icon name="search"/><input type="search" [placeholder]="t('Search orders…','Buscar órdenes…')" [attr.aria-label]="t('Search','Buscar')" [(ngModel)]="query"></label>
-          <select [(ngModel)]="filter" [attr.aria-label]="t('Status','Estado')">
-            <option value="">{{t('All statuses','Todos los estados')}}</option>
-            @for(stage of stages;track stage){<option [value]="stage">{{word(stage)}}</option>}
-          </select>
-          <select [(ngModel)]="techFilter" [attr.aria-label]="word('technicians')">
-            <option value="">{{t('All technicians','Todo el equipo')}}</option>
-            @for(tech of b.technicians;track tech.id){<option [value]="tech.id">{{tech.name}}</option>}
-          </select>
+          <p-select [(ngModel)]="filter" [options]="statusList" optionLabel="label" optionValue="value" [ariaLabel]="t('Status','Estado')"/>
+          <p-select [(ngModel)]="techFilter" [options]="technicianList" optionLabel="label" optionValue="value" [ariaLabel]="word('technicians')"/>
         </div>
         <div class="line labels">
           <span>{{t('Time (ET)','Hora (ET)')}}</span><span>{{word('detail')}}</span>
@@ -178,7 +172,7 @@
               </select>
             </label>
             <div class="two">
-              <label>{{t('Date','Fecha')}}<input type="date" min="2000-01-01" max="2100-12-31" required id="scheduled" name="date" [(ngModel)]="form.date" (ngModelChange)="suggestSlot()"></label>
+              <label>{{t('Date','Fecha')}}<p-datepicker inputId="scheduled" name="date" dateFormat="yy-mm-dd" dataType="string" [showIcon]="true" [required]="true" [minDate]="firstDate" [maxDate]="lastDate" [(ngModel)]="form.date" (ngModelChange)="suggestSlot()"/></label>
               <label>{{t('Hour (ET)','Hora (ET)')}}
                 <select id="hour" required name="hour" [(ngModel)]="form.hour">
                   @for(hour of hours;track hour){

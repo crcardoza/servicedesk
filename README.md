@@ -1,5 +1,7 @@
 # ServiceDesk
 
+Use the PrimeNG filters for status and technician. The calendar sets a service date. Available hours use Eastern time.
+
 [Try ServiceDesk · Probar la demo](https://carlosrcardoza.uk/labs/servicedesk/) · [Portfolio](https://carlosrcardoza.uk/#projects)
 
 A bilingual field service application built with Angular 21, TypeScript, Java 21, Spring Boot 4 and JDBC. Each browser session gets two fictional offices. Switch between English and Spanish without losing your entries.

@@ -1,3 +1,12 @@
+import {providePrimeNG} from 'primeng/config';
+import Aura from '@primeuix/themes/aura';
+import {definePreset} from '@primeuix/themes';
+const controls=providePrimeNG({theme:{
+  preset:definePreset(Aura,{semantic:{primary:{50:'{teal.50}',100:'{teal.100}',200:'{teal.200}',300:'{teal.300}',400:'{teal.400}',500:'{teal.500}',600:'{teal.600}',700:'{teal.700}',800:'{teal.800}',900:'{teal.900}',950:'{teal.950}'}}}),options:{darkModeSelector:false}}});
+import {DatePickerModule} from 'primeng/datepicker';
+import {PrimeNG} from 'primeng/config';
+import {inject, effect as localeEffect} from '@angular/core';
+import {SelectModule} from 'primeng/select';
 import { Component, ElementRef, ViewChild, computed, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { bootstrapApplication } from '@angular/platform-browser';
@@ -6,7 +15,7 @@ import { Icon } from './icon';
 
 type Panel='newCustomer'|'newTech'|'newJob'|'detail';
 @Component({
-  selector:'desk-root',imports:[FormsModule,Icon],templateUrl:'./desk.html'
+  selector:'desk-root',imports:[DatePickerModule,SelectModule,FormsModule,Icon],templateUrl:'./desk.html'
 })
 class ServiceDesk {
   @ViewChild('dialog') dialog!:ElementRef<HTMLDialogElement>;
@@ -17,6 +26,12 @@ class ServiceDesk {
   tab=signal('board');
   panel=signal<Panel>('detail');
   query=signal('');
+  readonly firstDate=new Date(2000,0,1);
+  readonly lastDate=new Date(2100,11,31);
+  get statusList(){return [{label:this.t('All statuses','Todos los estados'),value:''},
+    ...this.stages.map(value=>({value,label:this.word(value)}))]}
+  get technicianList(){return [{label:this.t('All technicians','Todo el equipo'),value:''},
+    ...(this.board()?.technicians??[]).map(t=>({value:t.id,label:t.name}))]}
   filter=signal('');
   techFilter=signal('');
   selected=signal('');
@@ -45,6 +60,21 @@ class ServiceDesk {
   readonly roles=['MANAGER','DISPATCH','AUDITOR'];
   form=this.blank();
 
+  private readonly prime = inject(PrimeNG);
+  private readonly original = {...this.prime.translation};
+  private readonly calendarLocale = localeEffect(()=>{
+    this.prime.setTranslation(this.es()?{
+      dayNames:'domingo lunes martes miércoles jueves viernes sábado'.split(' '),
+      dayNamesShort:'dom lun mar mié jue vie sáb'.split(' '),
+      dayNamesMin:'Do Lu Ma Mi Ju Vi Sá'.split(' '),
+      monthNames:'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre'.split(' '),
+      monthNamesShort:'ene feb mar abr may jun jul ago sep oct nov dic'.split(' '),
+      firstDayOfWeek:1,today:'Hoy',clear:'Borrar',chooseDate:'Elegir fecha',chooseMonth:'Elegir mes',
+      chooseYear:'Elegir año',prevMonth:'Mes anterior',nextMonth:'Mes siguiente',
+      prevYear:'Año anterior',nextYear:'Año siguiente',emptyMessage:'Sin resultados',
+      aria:{...this.original.aria,selectAll:'Seleccionar todo',unselectAll:'Desmarcar todo'}
+    }:this.original);
+  });
   constructor(){
     document.documentElement.lang=this.es()?'es':'en';
     void this.load();
@@ -133,5 +163,5 @@ class ServiceDesk {
   reload(){window.location.reload();}
 }
 
-bootstrapApplication(ServiceDesk).catch(console.error);
+bootstrapApplication(ServiceDesk,{providers:[controls]}).catch(console.error);
 

@@ -177,3 +177,44 @@ dd{text-align:right}
   dialog::backdrop{background:white}
 }
 
+
+.p-select,.p-datepicker{min-width:0;max-width:100%;min-height:44px;align-items:center;--p-select-border-radius:12px}
+.p-select-label{font-size:.94rem;line-height:1.5}
+.p-select-option{min-height:44px}
+.p-select-overlay{border-radius:14px;box-shadow:0 12px 32px #172b4221}
+.p-select-option.p-select-option-selected{font-weight:700}
+.p-select-option.p-select-option-selected::after{content:'✓';margin-left:auto}
+.p-datepicker{width:100%;flex-wrap:wrap}
+.p-datepicker .p-inputtext{flex:1;min-width:0;height:46px}
+.p-datepicker .p-datepicker-dropdown{height:46px}
+dialog:has(.p-datepicker-panel){max-height:92dvh;overflow:auto}
+dialog .p-datepicker-panel{
+ position:fixed!important;inset:50% auto auto 50%!important;
+ transform:translate(-50%,-50%)!important;
+ width:min(340px,94vw)!important;min-width:0!important;max-height:90dvh;
+ overflow:auto;margin:0!important;z-index:1100!important;
+ background:white;box-shadow:0 16px 60px #0b191c50,0 0 0 100vmax #13283955!important;
+ border:1px solid #ccdada;border-radius:18px;padding:10px;
+ --p-datepicker-date-width:2.1rem;--p-datepicker-date-height:2.1rem
+}
+dialog .p-datepicker-panel button{padding:4px}
+dialog .p-datepicker-panel td{text-align:center;padding:2px 0}
+dialog .p-datepicker-panel table{width:100%;min-width:0}
+dialog label:has(.p-datepicker){min-width:0}
+
+@media(max-width:720px){.filters .p-select,.toolbar .p-select{max-width:100%;width:100%}.p-select-label{font-size:.87rem}.p-datepicker-panel{font-size:.83rem}}
+
+@media(max-width:480px){
+ .filters .p-select{grid-column:1/-1}
+ .filters .p-select-label{font-size:1rem}
+ .two{grid-template-columns:minmax(0,1fr)}
+}
+@supports (appearance:base-select){
+ select,select::picker(select){appearance:base-select}
+ select{display:flex;align-items:center;justify-content:space-between;min-height:44px}
+ select::picker(select){background:white;color:#123c40;padding:6px;border:1px solid #d4e6e4;border-radius:14px;box-shadow:0 12px 32px #07262626}
+ option{padding:9px 12px;min-height:44px;border-radius:9px}
+ option:checked{color:#115847;background:#e0f5ef;font-weight:650}
+ option:is(:hover,:focus-visible){background:#15594f;color:white}
+ option:disabled{background:#f4f4f4;color:#626767}
+}
