@@ -1,3 +1,10 @@
+<div class="portfolio-bar">
+  <a class="return-home" href="https://carlosrcardoza.uk/">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    <span lang="en">Back to portfolio</span><span lang="es">Volver al portafolio</span>
+  </a>
+  <button class="lang" (click)="toggle()">{{t('Español','English')}}</button>
+</div>
 <div class="shell">
 <aside>
   <div class="brand">
@@ -5,10 +12,7 @@
       <path d="M3 21V9l12-6h17v7H17l-7 4v3zM33 15v12l-12 6H4v-7h15l7-4v-3zM3 23l30-12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     </svg> ServiceDesk
   </div>
-  <div class="side-links">
-    <a class="return-home" href="https://carlosrcardoza.uk/"><span aria-hidden="true">←</span> {{t('Portfolio','Portafolio')}}</a>
-    <button class="lang" (click)="toggle()"><desk-icon name="globe"/>{{t('Español','English')}}</button>
-  </div>
+
   @if(board(); as b) {
     <div class="controls">
       <label>{{t('Company','Empresa')}}
