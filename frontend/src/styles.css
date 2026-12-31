@@ -218,3 +218,15 @@ dialog label:has(.p-datepicker){min-width:0}
  option:is(:hover,:focus-visible){background:#15594f;color:white}
  option:disabled{background:#f4f4f4;color:#626767}
 }
+.field-placeholder{display:block;width:100%;height:44px;border:1px solid #b4c7c5;border-radius:10px;background:#fff}
+.return-home{display:inline-flex;align-items:center;justify-content:center;gap:5px;min-height:44px;font:600 14px/1.2 system-ui,sans-serif;text-decoration:none;white-space:nowrap}
+.return-home span{font:500 19px/1 system-ui,sans-serif}
+.return-home:hover{text-decoration:underline;text-underline-offset:4px}
+.return-home:focus-visible{outline:2px solid currentColor;outline-offset:2px;border-radius:7px}
+@media print{.return-home{display:none}}
+aside .side-links{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+aside .side-links .lang{order:0;margin:0;padding-inline:4px;align-self:center}
+.return-home{color:#e4f7ef}
+@media(max-width:1080px){.side-links{grid-column:2;justify-self:end}}
+@media(max-width:435px){aside .side-links .lang{font-size:12px}aside .side-links desk-icon{display:none}.return-home{font-size:12px}}
+@media(max-width:355px){aside{column-gap:4px;padding-inline:8px}aside .brand{font-size:17px;gap:4px}aside .brand svg{width:26px}}

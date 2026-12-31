@@ -5,7 +5,10 @@
       <path d="M3 21V9l12-6h17v7H17l-7 4v3zM33 15v12l-12 6H4v-7h15l7-4v-3zM3 23l30-12" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     </svg> ServiceDesk
   </div>
-  <button class="lang" (click)="toggle()"><desk-icon name="globe"/>{{t('Español','English')}}</button>
+  <div class="side-links">
+    <a class="return-home" href="https://carlosrcardoza.uk/"><span aria-hidden="true">←</span> {{t('Portfolio','Portafolio')}}</a>
+    <button class="lang" (click)="toggle()"><desk-icon name="globe"/>{{t('Español','English')}}</button>
+  </div>
   @if(board(); as b) {
     <div class="controls">
       <label>{{t('Company','Empresa')}}
@@ -172,7 +175,9 @@
               </select>
             </label>
             <div class="two">
-              <label>{{t('Date','Fecha')}}<p-datepicker inputId="scheduled" name="date" dateFormat="yy-mm-dd" dataType="string" [showIcon]="true" [required]="true" [minDate]="firstDate" [maxDate]="lastDate" [(ngModel)]="form.date" (ngModelChange)="suggestSlot()"/></label>
+              <label>{{t('Date','Fecha')}}@defer (on immediate) {
+              <p-datepicker inputId="scheduled" name="date" dateFormat="yy-mm-dd" dataType="string" [showIcon]="true" [required]="true" [minDate]="firstDate" [maxDate]="lastDate" [(ngModel)]="form.date" (ngModelChange)="suggestSlot()"/>
+            } @placeholder {<span class="field-placeholder" aria-hidden="true"></span>}</label>
               <label>{{t('Hour (ET)','Hora (ET)')}}
                 <select id="hour" required name="hour" [(ngModel)]="form.hour">
                   @for(hour of hours;track hour){
